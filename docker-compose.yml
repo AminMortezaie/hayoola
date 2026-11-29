@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hayoola}
+      POSTGRES_USER: ${POSTGRES_USER:-hayoola}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hayoola-local}
+    volumes:
+      - hayoola-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hayoola} -d ${POSTGRES_DB:-hayoola}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  hayoola:
+    build: .
+    environment:
+      HAYOOLA_DATABASE_URL: postgres://${POSTGRES_USER:-hayoola}:${POSTGRES_PASSWORD:-hayoola-local}@postgres:5432/${POSTGRES_DB:-hayoola}?sslmode=disable
+      HAYOOLA_OLLAMA_URL: ${HAYOOLA_OLLAMA_URL:-http://host.docker.internal:11434}
+      HAYOOLA_HTTP_ADDRESS: 0.0.0.0:8000
+      HAYOOLA_CHAT_MODEL: ${HAYOOLA_CHAT_MODEL:-qwen2.5-coder:7b}
+      HAYOOLA_EMBEDDING_MODEL: ${HAYOOLA_EMBEDDING_MODEL:-nomic-embed-text:latest}
+      HAYOOLA_DB_MAX_CONNECTIONS: ${HAYOOLA_DB_MAX_CONNECTIONS:-5}
+    ports:
+      - "127.0.0.1:${HAYOOLA_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  hayoola-postgres:
